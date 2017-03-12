@@ -27,9 +27,12 @@ A deck-control recorder should be set up in `casparcg.config` file as follows:
 ```
 Device should be the same as input device, this setting determines decklink's RS-422 serial port to use.
 
+***
+
 Recorder supports following commands:
 
-**CAPTURE** [channel_index] RECORDER [recorder_index] IN [timecode] OUT [timecode] FILE [filename_with_extension] {ACODEC [audio_codec] VCODEC [video_codec] ARATE[audio_bitrare] VRATE[video_bitrate] OPTIONS [options]}
+**CAPTURE** [_channel_index_] RECORDER [_recorder_index_] IN [_timecode_] OUT [_timecode_] FILE [_filename_with_extension_] {ACODEC [_audio_codec_] VCODEC [_video_codec_] ARATE [_audio_bitrate_] VRATE [_video_bitrate_] OPTIONS [_options_]}
+
 This command executes capture from deck sequence. Parameters:
 - IN, OUT - timecode in format HH:MM:SS:FF,
 - FILE - name of file with extension, file will record in caspar's `media` directory,
@@ -38,6 +41,7 @@ This command executes capture from deck sequence. Parameters:
 - OPTIONS - optional comma-separated list of format and/or codec specific options according to FFmpeg documentation, in format option_name=option_value.
 
 **RECORDER** [PLAY|STOP|ABORT|FF|REWIND|GOTO] [recorder_index]
-This allows to perform basic deck control operations. In case of GOTO additional parameter TC is required, e.g.:
+
+This allows to perform basic deck control operations (e.g `RECORDER PLAY 1`). In case of GOTO additional parameter TC is required, e.g.:
 `RECORDER GOTO 1 TC 10:0:0:20`
 

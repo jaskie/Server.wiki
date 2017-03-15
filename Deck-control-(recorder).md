@@ -14,7 +14,7 @@ To be able to record a clip from VTR, a input channel must be set up with Deckli
 Notice that this channel:
 - has no consumer (however it may have some),
 - has initially opened decklink as sole producer from device 2.
-- the decklink producer captures timecode from SDI (RP188) that will be used to determine frames that should be recorded. Other options are `serial` and `vitc`.
+- the decklink producer captures timecode from SDI (RP188) that will be used to determine frames that should be recorded. Other options are `serial` and `vitc`. 
 
 A deck-control recorder should be set up in `casparcg.config` file as follows:
 ```xml
@@ -22,6 +22,7 @@ A deck-control recorder should be set up in `casparcg.config` file as follows:
   <decklink>
     <device>2</device>
     <preroll>3</preroll>
+    <offset>-3</offset>
   </decklink>
 </recorders>
 ```

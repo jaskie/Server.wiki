@@ -32,17 +32,22 @@ Device should be the same as input device, this setting determines decklink's RS
 
 Recorder supports following commands:
 
-**CAPTURE** [_channel_index_] RECORDER [_recorder_index_] IN [_timecode_] OUT [_timecode_] FILE [_filename_with_extension_] {ACODEC [_audio_codec_] VCODEC [_video_codec_] ARATE [_audio_bitrate_] VRATE [_video_bitrate_] OPTIONS [_options_]}
+**CAPTURE** [_channel_index_] RECORDER [_recorder_index_] {IN [_timecode_] OUT [_timecode_]} | {LIMIT [_frame_count_]} FILE [_filename_with_extension_] NARROW [TRUE|FALSE] {ACODEC [_audio_codec_] VCODEC [_video_codec_] ARATE [_audio_bitrate_] VRATE [_video_bitrate_] OPTIONS [_options_]}
 
 This command executes capture from deck sequence. Parameters:
-- IN, OUT - timecode in format HH:MM:SS:FF,
+- IN, OUT - timecodes in format HH:MM:SS:FF, or
+- LIMIT - frame count to capture, this can be extended later with RECORDER CALL _n_ LIMIT _l_
 - FILE - name of file with extension, file will record in caspar's `media` directory,
+- NARROW - allows to specify display aspect ratio for Standard Definition formats,
 - ACODEC, VCODEC - optional audio and video codec according to FFmpeg documentation,
 - ARATE, VRATE - optional bitrate in kilobytes/s
 - OPTIONS - optional comma-separated list of format and/or codec specific options according to FFmpeg documentation, in format option_name=option_value.
 
-**RECORDER** [PLAY|STOP|ABORT|FF|REWIND|GOTO] [recorder_index]
+**RECORDER** [PLAY|STOP|ABORT|FF|REWIND|GOTO|FINISH|LIMIT] [recorder_index]
 
-This allows to perform basic deck control operations (e.g `RECORDER PLAY 1`). In case of GOTO additional parameter TC is required, e.g.:
-`RECORDER GOTO 1 TC 10:0:0:20`
+Commands PLAY-GOTO are to perform basic deck control operations (e.g `RECORDER PLAY 1`). In case of GOTO additional parameter TC is required, e.g. `RECORDER GOTO 1 TC 10:0:0:20`
+
+FINISH command e.g. `RECORDER FINISH 1` prematurely finishes capture operation,
+
+CALL command allows to extend/shrink limited frames capture operation to a new frame count, e.g. `RECORDER CALL 1 LIMIT 5000`
 

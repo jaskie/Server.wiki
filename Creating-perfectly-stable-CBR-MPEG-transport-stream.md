@@ -6,7 +6,7 @@ Current FFMpeg binaries for MS Windows platforms are compiled with w32threads su
 
 However, when it comes to UDP streaming input/output, FFMpeg with pthreads supports some additional UDP output parameters (e.g. bitrate, burst_bits, fifo_size, buffer_size) which are crucial for stable CBR input/output and for creating some specific DVB-T compatible UDP streams. FFMpeg with pthreads enabled uses an additional thread for capturing and sending UDP packets, avoiding spikes, bursts, packet loses and other inconsistencies.
 
-We prepared both "w32threads" and "pthreads" enabled FFMpeg compilations for our fork of CasparCG which can be simply switched from one to another by just replacing some files. Current stable compiled version of FFMpeg inside our for of CasparCG is 4.0.2.
+We prepared both "w32threads" and "pthreads" enabled FFMpeg compilations for our fork of CasparCG which can be simply switched from one to another by just replacing some files. Current stable compiled version of FFMpeg inside our for of CasparCG is 4.0.2. The builds are available [here](files/ffmpeg-alternative-builds.7z).
 
 
 ## 2. INSTALLATION

@@ -12,7 +12,7 @@ We prepared both "w32threads" and "pthreads" enabled FFMpeg compilations for our
 ## 2. INSTALLATION
 
 - stop any running CasparCG instances
-- copy all files from included ffmpeg-pthreads/ffmpeg-w32threads folder and replace/overwrite original files inside CasparCG root folder
+- copy all files from [downloaded](files/ffmpeg-alternative-builds.7z) ffmpeg-pthreads/ffmpeg-w32threads folder and replace/overwrite original files inside CasparCG root folder
 - restart CasparCG
 
 

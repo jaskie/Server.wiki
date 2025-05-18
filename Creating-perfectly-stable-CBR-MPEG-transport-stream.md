@@ -14,7 +14,7 @@ ffmpeg -re -i input.mp4 \
     -c:v libx264 -preset veryfast -x264-params "nal-hrd=cbr:force-cfr=1" \
     -b:v 5200k -minrate 5200k -maxrate 5200k -bufsize 1000k \
     -pix_fmt yuv420p -g 50 \
-    -c:a aac -b:a 128k \
+    -c:a mp2 -b:a 192k \
     -f mpegts -muxrate 5600k \
     "udp://239.1.1.1:1000?pkt_size=1316&bitrate=5600000&burst_bits=280000"
 ```
@@ -24,7 +24,7 @@ ffmpeg -re -i input.mp4 \
     -c:v h264_nvenc -preset fast -rc cbr \
     -b:v 5200k -minrate 5200k -maxrate 5200k -bufsize 1000k \
     -pix_fmt yuv420p -g 50 \
-    -c:a aac -b:a 128k \
+    -c:a mp2 -b:a 192k \
     -f mpegts -muxrate 5600k \
     "udp://239.1.1.1:1000?pkt_size=1316&bitrate=5600000&burst_bits=280000"
 ```

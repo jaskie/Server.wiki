@@ -1,106 +1,130 @@
-# FFMpeg (w32threads vs. pthreads) and UDP stream input/output
+updated May 2025
+##  1. Introduction
+Current modern FFmpeg binaries for MS Windows are already compiled with pthreads support (--w32threads-disabled) which is mandatory for using additional mpegts UDP output parameters (e.g. bitrate, burst_bits, fifo_size, buffer_size). These additional output parameters are crucial for stable CBR output and for DVB-T compatible UDP streams.
+FFmpeg with pthreads enabled uses an additional thread for capturing and sending UDP packets, avoiding spikes, bursts, packet loses and other inconsistencies.
+Creating a real DVB-T compatible mpegts CBR stream can be a challenging task, especially with libx264 (software) or h264_nvenc (hardware) FFmpeg encoders. The only muxer capable of creating good CBR (using null packet padding/stuffing) is mpegts, and that's the muxer we want to use for DVB streaming anyway.
 
-##  1. INTRODUCTION
-
-Current FFMpeg binaries for MS Windows platforms are compiled with w32threads support which is said to be a bit faster and more stable then pthreads. Therefore CaspareCG uses ffmpeg with w32threads enabled by default.
-
-However, when it comes to UDP streaming input/output, FFMpeg with pthreads supports some additional UDP output parameters (e.g. bitrate, burst_bits, fifo_size, buffer_size) which are crucial for stable CBR input/output and for creating some specific DVB-T compatible UDP streams. FFMpeg with pthreads enabled uses an additional thread for capturing and sending UDP packets, avoiding spikes, bursts, packet loses and other inconsistencies.
-
-We prepared both "w32threads" and "pthreads" enabled FFMpeg compilations for our fork of CasparCG which can be simply switched from one to another by just replacing some files. Current stable compiled version of FFMpeg inside our for of CasparCG is 4.0.2. The builds are available [here](files/ffmpeg-alternative-builds.7z).
-
-
-## 2. INSTALLATION
-
-- stop any running CasparCG instances
-- copy all files from [downloaded](files/ffmpeg-alternative-builds.7z) ffmpeg-pthreads/ffmpeg-w32threads folder and replace/overwrite original files inside CasparCG root folder
-- restart CasparCG
-
-
-## 3. USAGE EXAMPLES
-
-The "muxrate" parameter is crucial for setting up proper CBR stream with PCR intervals (20ns to 40ns) as required by most hardware muxers and DVB-T set-top boxes. Usually "muxrate" = (video bitrate + audio bitrate) + cca. 8% muxing overhead.
-
-Special UDP parameter "bitrate" is passed as an additional UDP output option and it should be exactly the same as "muxrate". In case of random memory overflows, packet loses or other encoding errors, use additional parameters (e.g. burst_bits, buffer_size, fifo_size) as per ffmpeg UDP streaming instructions at: https://www.ffmpeg.org/ffmpeg-all.html#udp.
-
-### a) SD Stream specifications
-- mpeg2 video: 6000k CBR, 25fps, GOP 50, PCR 30ns, video pid 200
-- mp2 audio: 192k CBR, audio pid 300
-- UDP mpegts multicast output: 6450k CBR to IP 239.1.1.1 at port 10000
-
-FFMpeg with w32threads enabled (lots of spikes, constant packet-bursts, not real CBR)
+## 2. FFmpeg examples
+Below are presented two simple FFmpeg command-line examples which create proper CBR
+MPEG-TS multicast stream over UDP using libx264 (software encoding) or h264_nvenc
+(hardware encoding).
+### a. using libx264
+```bash
+ffmpeg -re -i input.mp4 \
+    -c:v libx264 -preset veryfast -x264-params "nal-hrd=cbr:force-cfr=1" \
+    -b:v 5200k -minrate 5200k -maxrate 5200k -bufsize 1000k \
+    -pix_fmt yuv420p -g 50 \
+    -c:a aac -b:a 128k \
+    -f mpegts -muxrate 5600k \
+    "udp://239.1.1.1:1000?pkt_size=1316&bitrate=5600000&burst_bits=280000"
+```
+### b. using h264_nvenc
+```bash
+ffmpeg -re -i input.mp4 \
+    -c:v h264_nvenc -preset fast -rc cbr \
+    -b:v 5200k -minrate 5200k -maxrate 5200k -bufsize 1000k \
+    -pix_fmt yuv420p -g 50 \
+    -c:a aac -b:a 128k \
+    -f mpegts -muxrate 5600k \
+    "udp://239.1.1.1:1000?pkt_size=1316&bitrate=5600000&burst_bits=280000"
+```
+## 3. CasparCG (this fork only!) examples
+Both ffmpeg examples above can be easily translated into CasparCG `<stream>` consumer configurations:
+### for using with `h264_nvenc` encoder
 ```xml
 <stream>
- <path>udp://239.1.1.1:10000?pkt_size=1316</path>
- <vcodec>mpeg2video</vcodec>
+ <path>udp://239.1.1.1:1000?pkt_size=1316&bitrate=5600000&burst_bits=280000</path>
+ <vcodec>h264_nvenc</vcodec>
  <acodec>mp2</acodec>
  <narrow>false</narrow>
- <options>g=50,minrate=6000k,maxrate=6000k,bufsize=645k,muxrate=6450k,pcr_period=30</options>
- <output-metadata>service_provider="IPTV Provider",service_name="TV Channel"</output-metadata>
- <vrate>6000</vrate>
+ <options>pix_fmt=yuv420p,g=50,preset=fast,rc=cbr,minrate=5200k,maxrate=5200k,bufsize=1120k,muxrate=5600k,pcr_period=30</options>
+ <vrate>5200</vrate>
  <arate>192</arate>
  <video_stream_id>200</video_stream_id>
  <audio_stream_id>300</audio_stream_id>
- <pixel-format>yuv420p</pixel-format>
+ <output-metadata>service_provider="Test",service_name="Test"</output-metadata>
+ <audio-metadata>language=en</audio-metadata>
+ <video-metadata></video-metadata>
 </stream>
 ```
-
-FFMpeg with pthreads enabled (perfect DVB-T compatible CBR output)
-
+or using `libx264` encoder:
 ```xml
 <stream>
- <path>udp://239.1.1.1:10000?pkt_size=1316&bitrate=6450000</path>
- <vcodec>mpeg2video</vcodec>
+ <path>udp://239.1.1.1:1000?pkt_size=1316&bitrate=5600000&burst_bits=280000</path>
+ <vcodec>libx264</vcodec>
  <acodec>mp2</acodec>
  <narrow>false</narrow>
- <options>g=50,minrate=6000k,maxrate=6000k,bufsize=645k,muxrate=6450k,pcr_period=30</options>
- <output-metadata>service_provider="IPTV Provider",service_name="TV Channel"</output-metadata>
- <vrate>6000</vrate>
+ <options>pix_fmt=yuv420p,g=50,preset=veryfast,x264opts=nal-hrd=cbr:force-cfr=1,minrate=5200k,maxrate=5200k,bufsize=1120k,muxrate=5600k,pcr_period=30</options>
+ <vrate>5200</vrate>
  <arate>192</arate>
  <video_stream_id>200</video_stream_id>
  <audio_stream_id>300</audio_stream_id>
- <pixel-format>yuv420p</pixel-format>
-</stream>
-```
-
-### b) HD Stream specifications
-- libx264/h.264 video: 8000k CBR, 25fps, GOP 50, PCR 30ns, video pid 200
-- aac audio: 192k CBR, audio pid 300
-- UDP mpegts multicast output: 8450k CBR to IP 239.1.1.1 at port 10000
-
-FFMpeg with w32threads enabled (lots of spikes, constant packet-bursts, not real CBR)
-
-```xml
-<stream>
- <path>udp://239.1.1.1:10000?pkt_size=1316</path>
- <vcodec>libx264</vcodec>
- <acodec>aac</acodec>
- <narrow>false</narrow>
- <options>g=50,x264opts=nal-hrd=cbr,minrate=8000k,maxrate=8000k,bufsize=900k,muxrate=8450k,pcr_period=30</options>
- <output-metadata>service_provider="IPTV Provider",service_name="TV Channel"</output-metadata>
- <vrate>8000</vrate>
- <arate>192</arate>
- <pixel-format>yuv420p</pixel-format>
- <video_stream_id>200</video_stream_id>
- <audio_stream_id>300</audio_stream_id>
+ <output-metadata>service_provider="Test",service_name="Test"</output-metadata>
  <audio-metadata>language=en</audio-metadata>
+ <video-metadata></video-metadata>
 </stream>
 ```
+## 4. Step-by-step parameters breakdown
+### Encoding parameters part
+`-x264-params "nal-hrd=cbr:force-cfr=1"`
 
-FFMpeg with pthreads enabled (perfect DVB-T compatible CBR output)
+Enables constant bitrate (CBR) mode with NAL HRD signaling. `force-cfr=1` ensures constant frame rate. Parameter is valid only for `libx264` encoder.
 
-```xml
-<stream>
- <path>udp://239.1.1.1:10000?pkt_size=1316&bitrate=8450000</path>
- <vcodec>libx264</vcodec>
- <acodec>aac</acodec>
- <narrow>false</narrow>
- <options>g=50,x264opts=nal-hrd=cbr,minrate=8000k,maxrate=8000k,bufsize=900k,muxrate=8450k,pcr_period=30</options>
- <output-metadata>service_provider="IPTV Provider",service_name="TV Channel"</output-metadata>
- <vrate>8000</vrate>
- <arate>192</arate>
- <pixel-format>yuv420p</pixel-format>
- <video_stream_id>200</video_stream_id>
- <audio_stream_id>300</audio_stream_id>
- <audio-metadata>language=en</audio-metadata>
-</stream>
-```
+`-rc cbr`
+
+Use Constant Bitrate rate control mode. Parameter is valid only for `h264_nvenc` encoder.
+
+`-b:v 5200k`
+
+Set target video bitrate to 5200 kbps. In case we want to have strict CBR, the target bitrate (`b:v`), minimum bitrate (`minrate`) and maximum bitrate (`maxrate`) parameters should be exactly the same.
+
+`-minrate 5200k` / `-maxrate 5200k`
+
+Equality forces the encoder to stay exactly at 5200 kbps which is essential for strict CBR.
+
+`-bufsize 1000k`
+
+Too small buffer (e.g. less than 10% of video bitrate) may limit quality in high-motion scenes while big buffer sizes (suggested optimal bufsize for mp4 encoding = 2x video bitrate) may still reproduce theoretically stable CBR stream over larger timing intervals (2s), causing bigger stream spikes and momentary fluctuations.
+
+`-pix_fmt yuv420p`
+
+Ensures the most compatible pixel format (required for broadcast or playback on many
+devices).
+
+`-g 50`
+
+Set GOP (Group of Pictures) size to 50. Useful for controlling keyframe interval (e.g., 2s at 25
+fps).
+
+`-muxrate 5600k`
+
+Set total output bitrate, including video, audio, and TS overhead (~400 kbps margin). 5600k includes 5200k (video) + 128k (audio) + ~5% for TS overhead.
+
+### UDP Multicast Stream URL part
+`udp://239.1.1.1:1000`
+
+Destination IP (multicast) and port.
+
+`?pkt_size=1316`
+
+Standard MPEG-TS packet size (for compatibility with receivers).
+
+`&bitrate=5600000`
+
+The mpegts UDP output parameter bitrate is used to inform FFmpeg's internal muxer how much data (in bits per second) will be sent over the UDP transport. Actual CBR bitrate enforced by MPEG-TS muxer (muxrate) should be identical to output bitrate.
+
+It is not required, but it helps FFmpeg:
+- Schedule output packets more accurately
+- Throttle the stream properly (if -re is used)
+- Maintain smoother streaming behavior over networks
+
+`&burst_bits=280000`
+
+UDP burst size prevents flooding network buffers. The burst_bits parameter controls the maximum number of bits that FFmpeg is allowed to send in a single network burst over UDP. It helps to throttle the output data, prevents large packet spikes and simulates more consistent bit flow.
+If burst_bits is too large, you risk network bursts, jitter, or dropouts. On the other hand, if it is too small, you might underutilize bandwidth, increasing latency.
+
+The general formula to calculate optimal `burst_bits` is:
+
+_burst_bits = bitrate (bps) × desired burst duration (seconds)_
+
+![obraz](https://github.com/user-attachments/assets/0e216206-b062-415d-b0a1-be3d2cb0ccab)
